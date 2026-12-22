@@ -103,7 +103,7 @@ Se `git config user.email` è vuoto, chiedi al checkpoint con quale identità fa
 
 Il codice lo scrivono i builder; tu coordini.
 
-1. Un'ondata alla volta: un builder per foglia, lanciati **in parallelo** (più chiamate nello stesso messaggio, di norma non più di 4), ognuno con `model` ed `effort` del suo livello. Ogni builder ha un costo fisso di avvio: una foglia leggera da sola non lo merita, accorpala con un'altra della stessa ondata (il gruppo prende il livello più alto). Aspetta che finiscano tutti prima dell'ondata successiva.
+1. Un'ondata alla volta: un builder per foglia, lanciati **in parallelo** (più chiamate nello stesso messaggio, di norma non più di 4), ognuno con `model` ed `effort` del suo livello. Ogni builder ha un costo fisso di avvio: una foglia leggera da sola non lo merita, accorpala con un'altra della stessa ondata (il gruppo prende il livello più alto); se è l'unica dell'ondata, lanciala comunque. Aspetta che finiscano tutti prima dell'ondata successiva.
 2. Prima di lanciare l'ondata, segna le sue foglie `in-corso` in `progress.md`.
 3. Prompt al builder: `Task WBS <ID>. Progetto: <percorso>.` Nient'altro: il resto è nei file.
 4. Quando i builder rispondono, registra tu ciò che riportano: in `progress.md` stato, file toccati e note della loro riga; in `decisions.md` le decisioni (Chi: builder + ID) e le domande aperte.
