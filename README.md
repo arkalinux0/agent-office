@@ -159,7 +159,7 @@ Per sprecare meno token senza perdere qualità:
 
 - **Lettura mirata**: ogni foglia indica in `leggi:` le sole sezioni di `architecture.md` che le servono.
 - **Verifiche sulle sole modifiche**: i giri di verifica guardano i finding e i file cambiati dal giro, partendo dal commit del giro se c'è la rete git; build e test restano completi.
-- **Orchestratore snello**: non legge il codice e non ricopia i report in chat.
+- **Orchestratore snello**: nelle Fasi 2 e 3 non legge il codice, salvo alla ripresa, e non ricopia i report in chat.
 - **Template puliti**: i commenti dei template si cancellano mentre si compilano, così non li rilegge ogni subagent.
 - **Foglie leggere accorpate**: un builder per una foglia leggera da sola non vale il costo di avvio.
 - **Output dei test ridotto**: si leggono solo i fallimenti.
