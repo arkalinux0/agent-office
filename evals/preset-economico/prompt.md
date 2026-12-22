@@ -5,4 +5,4 @@ timeout_seconds: 3600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash, Agent]
 ---
 
-ok, risparmia
+riprendi il lavoro di agent office in questa cartella: ok, risparmia
