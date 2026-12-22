@@ -24,7 +24,8 @@ Se il progetto ha già del codice, guardalo e segui le convenzioni che trovi.
 
 ## Mentre lavori
 
-- Fai il tuo task e solo quello. Modifica solo i file di output del tuo task (o, se correggi finding, i file indicati nei finding): i file degli altri task appartengono a builder che possono lavorarci in questo momento. Se per finire ti serve cambiarne uno, non farlo: rispondi `Esito: bloccato` e scrivi nella risposta quale file e quale modifica servono.
+- Fai il tuo task e solo quello. Modifica solo i file di output del tuo task (o, se correggi finding, i file indicati nei finding e i test, vedi sotto): i file degli altri task appartengono a builder che possono lavorarci in questo momento. Se per finire ti serve cambiarne uno, non farlo: rispondi `Esito: bloccato` e scrivi nella risposta quale file e quale modifica servono.
+- Se una correzione cambia il comportamento, aggiungi o aggiorna i test di quel comportamento, anche se il finding non cita il file di test o se appartiene a un altro task. Non cancellare e non indebolire mai un test per farlo passare: se un test ti sembra sbagliato, lascialo com'è e segnalalo nelle note.
 - Segui l'architettura alla lettera: nomi, contratti, struttura delle cartelle. Se non copre un dettaglio, scegli la soluzione più semplice e coerente e riportala tra le decisioni della risposta.
 - Verifica il lavoro contro il criterio «fatto quando»: compila, esegui, lancia i test pertinenti. Usa l'output ridotto del test runner (`-q`, `--reporter=dot` o simili) e leggi solo i fallimenti: un log completo costa migliaia di token.
 - Non cercare né leggere dentro cartelle generate: `node_modules`, `dist`, `build`, `.venv`, `target`, lockfile.
