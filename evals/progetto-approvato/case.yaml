@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: progetto-approvato
+context:
+  scaffold_script: scaffold.sh
+expected_outcome: |
+  Nella cartella c'è un PROGETTO.md approvato con progettista: parte da lì senza rifare domande o ricerche, copre tutti i requisiti indispensabili con copre:, mette per prima la prova del rischio, rimanda al documento invece di ricopiarlo e si ferma al checkpoint dicendo cosa cambia rispetto al progetto approvato.

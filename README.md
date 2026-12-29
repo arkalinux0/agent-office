@@ -20,6 +20,7 @@ Funziona con qualsiasi linguaggio e stack. Parla in italiano. Usa due soli subag
 - [Profili e consumo di token](#profili-e-consumo-di-token)
 - [Lo stato condiviso: `.agent-office/`](#lo-stato-condiviso-agent-office)
 - [Ricerca online](#ricerca-online)
+- [Con Progettista](#con-progettista)
 - [Installazione](#installazione)
 - [Struttura del repository](#struttura-del-repository)
 - [Test effettuati](#test-effettuati)
@@ -56,7 +57,7 @@ In pratica:
 | **Comando `/office`** | `/office sviluppa una API REST in Go per il magazzino` | Il modo più affidabile: parte sempre. Come plugin è anche `/agent-office:office` |
 | **Comando `/agent-office`** | `/agent-office ...` | Il nome della skill. Funziona anche se hai installato solo la skill |
 | **Linguaggio naturale** | «creami un'app…», «costruiamo un progetto…», «sviluppa X», «mettiamo in piedi un MVP» | Dipende da Claude: vedi sotto |
-| **`/office` senza testo** | `/office` | Se nella cartella esiste `.agent-office/`, riprende il lavoro in corso |
+| **`/office` senza testo** | `/office` | Se nella cartella esiste `.agent-office/`, riprende il lavoro in corso. Se c'è un `PROGETTO.md` approvato, parte da quello: vedi [Con Progettista](#con-progettista) |
 
 **Non si attiva**, di proposito, per fix puntuali, singole funzioni, script brevi o domande sul codice: lì il processo a fasi costerebbe più di quanto rende.
 
@@ -85,6 +86,7 @@ grep -q "skill agent-office" ~/.claude/CLAUDE.md 2>/dev/null || printf '\nQuando
 - dipendenze esterne a pagamento;
 - decisioni con impatto sulla sicurezza;
 - una correzione che cambierebbe molto l'architettura che hai approvato;
+- una prova che `PROGETTO.md` segna come bloccante e che non passa;
 - la review che non converge dopo 3 giri.
 
 Tutto il resto lo decide da sola e lo annota in `decisions.md`.
@@ -133,8 +135,8 @@ Solo i bloccanti tengono aperto il loop. Così converge: un reviewer nuovo a ogn
 
 | Agente | Tool | Ruolo |
 |---|---|---|
-| `office-builder` | Read, Write, Edit, Bash, Grep, Glob | Implementa una foglia della WBS, o più foglie leggere insieme, oppure corregge finding indicati per ID. Legge sempre `wbs.md` e `architecture.md` prima di agire, tocca solo i file del suo task e non scrive mai in `.agent-office/`: riporta l'esito di ogni foglia, decisioni e domande in una risposta a formato fisso, e lo stato lo aggiorna l'orchestratore. Così i builder in parallelo non si sovrascrivono. Quando una correzione cambia il comportamento aggiorna anche i test, senza mai indebolirli. Se incontra una «cosa grossa», o deve toccare file di un altro task, si ferma e risponde `bloccato`. |
-| `office-reviewer` | Read, Grep, Glob, Bash | Verifica il codice contro l'architettura con cinque lenti: correttezza, conformità, integrazione, sicurezza, estetica. Esegue build e test. Non modifica nulla, né il codice né `.agent-office/`: restituisce il report e lo accoda l'orchestratore. |
+| `office-builder` | Read, Write, Edit, Bash, Grep, Glob | Implementa una foglia della WBS, o più foglie leggere insieme, oppure corregge finding indicati per ID. Legge sempre `wbs.md` e `architecture.md` prima di agire, tocca solo i file del suo task e non scrive mai in `.agent-office/`: riporta l'esito di ogni foglia, decisioni e domande in una risposta a formato fisso, e lo stato lo aggiorna l'orchestratore. Così i builder in parallelo non si sovrascrivono. Quando una correzione cambia il comportamento aggiorna anche i test, senza mai indebolirli. Se incontra una «cosa grossa», deve toccare file di un altro task o trova l'architettura in contrasto con `PROGETTO.md`, si ferma e risponde `bloccato`. |
+| `office-reviewer` | Read, Grep, Glob, Bash | Verifica il codice contro l'architettura con cinque lenti: correttezza, conformità, integrazione, sicurezza, estetica. Esegue build e test. Se c'è un `PROGETTO.md` approvato, controlla i suoi requisiti uno per uno. Non modifica nulla, né il codice né `.agent-office/`: restituisce il report e lo accoda l'orchestratore. |
 
 Entrambi partono «freddi», senza vedere la conversazione: ricevono solo un ID («Task WBS 2.1», «Correggi R3, R5») e trovano tutto il resto nei file. Per questo i documenti in `.agent-office/` sono l'unica fonte di verità.
 
@@ -189,6 +191,28 @@ Se il progetto dipende da informazioni esterne da verificare (API, librerie e ve
 - **Sì**: lancia le ricerche da sola quando servono e salva sintesi e fonti in `.agent-office/ricerca.md`, che builder e reviewer leggono.
 - **No**: procede con ciò che sa e annota le assunzioni.
 - Se `deep-research` non è installata, chiede lo stesso permesso per una ricerca web normale.
+
+## Con Progettista
+
+Progettista è una skill separata, non inclusa qui, che porta da un'idea a un progetto approvato: decide con te **cosa** fare e lo scrive in `PROGETTO.md`. Agent Office decide **come** farlo, e lo fa. Funziona anche da solo: senza Progettista non cambia niente.
+
+L'unico punto di contatto è `PROGETTO.md`, con la sua riga «Stato». All'avvio Agent Office guarda cosa trova nella cartella:
+
+| Cosa trova | Cosa fa |
+|---|---|
+| `.agent-office/` | Riprende il lavoro in corso |
+| `PROGETTO.md` approvato o in costruzione | Parte da lì, senza rifare domande e ricerche |
+| Un'idea da definire, con Progettista installata | Lancia prima Progettista e riprende dopo il tuo ok al progetto |
+| Una richiesta già definita, o una funzionalità in un progetto esistente | Lavora come sempre |
+
+Se la cosa è piccola, o esiste già qualcosa di pronto che ti basta, la porta a termine Progettista e Agent Office non crea documenti.
+
+Quando parte da un progetto approvato:
+
+- **I tuoi ok sono tre**: alla strada, al progetto, all'architettura. Il messaggio dell'architettura si apre con ciò che aggiunge o cambia rispetto a quello che hai già approvato.
+- **Niente si perde per strada**: ogni task dichiara in `copre:` i requisiti che realizza. Chi scrive il codice legge quei requisiti nel testo originale, chi lo controlla li verifica tutti, uno per uno.
+- **Se l'architettura contraddice il progetto**, vince il progetto.
+- **«Stato» diventa «finito»** solo quando i requisiti indispensabili sono verificati e le prove bloccanti sono passate. Le prove che puoi fare solo tu, con i tuoi dati o sul tuo computer, arrivano nel report finale sotto **Da provare tu**.
 
 ## Installazione
 
@@ -280,7 +304,16 @@ Da qui il consiglio di usare `/office` o la riga in `CLAUDE.md`.
 - la correzione di un finding è arrivata insieme al suo test, che sul codice vecchio fallisce;
 - il giro di verifica ha confermato la correzione, ha segnalato anche i problemi minori nuovi e non ha scambiato per correzioni il commit di un altro giro.
 
-Le regole nuove dell'orchestratore non hanno una prova a parte, e l'esito dei dieci casi qui sotto su questa versione non è ancora riportato.
+Le regole nuove dell'orchestratore di quella versione non hanno una prova a parte.
+
+**Versione 1.3.0**, il passaggio da Progettista. Provata una volta per caso, con agenti che facevano la parte della sessione (`sonnet`, tranne il reviewer su `opus`) e un `PROGETTO.md` di nove requisiti:
+
+- **due volte fino al checkpoint**, lanciando `/office` e arrivando da Progettista: tutti i requisiti coperti, la prova del rischio per prima o già data per fatta, nessun file toccato fuori da `.agent-office/`. Ha chiesto solo ciò che il documento lascia aperto;
+- **tre avvii diversi**, fermati alla prima mossa, ogni volta quella giusta: riprendere un lavoro interrotto che stava in una sottocartella, chiamare Progettista per un'idea vaga, procedere da sola per una funzionalità di un progetto finito;
+- **il builder** si è fermato davanti a un'architettura che contraddiceva un requisito e ha spiegato la differenza;
+- **il reviewer**, su un programma con tutti i test verdi, ha trovato il requisito cambiato e quello dimenticato messi lì apposta, più due errori veri che non erano previsti.
+
+Non è ancora stata provata una costruzione intera, dall'ok al report finale, partendo da un `PROGETTO.md`. Manca anche l'esito dei casi qui sotto su questa versione.
 
 I casi di test sono in `evals/`:
 
@@ -296,6 +329,9 @@ I casi di test sono in `evals/`:
 | `explore-progetto-esistente` | progetto esistente di una trentina di file: usa Explore all'intake e riporta ciò che trova in § Codice esistente |
 | `preset-economico` | «ok, risparmia» al checkpoint: builder un livello sotto, review comunque con modello almeno `sonnet` ed effort `high` |
 | `escalation-riaperto` | finding riaperto dopo il giro 1: la correzione sale di livello e la verifica usa effort `high` |
+| `progetto-approvato` | `PROGETTO.md` già approvato: nessuna domanda rifatta, tutti i requisiti coperti, prova del rischio per prima, il checkpoint si apre con ciò che cambia |
+
+Il lancio di Progettista da un'idea vaga non ha un caso suo, perché `claude plugin eval` carica solo questo plugin.
 
 Con Claude Code puoi rilanciarli dalla radice della repo, ma sono esecuzioni reali, che consumano il tuo piano o il credito API: `end-to-end-dopo-ok` è il più lungo. Quelli con uno `scaffold.sh` preparano la cartella di lavoro con uno script (`scaffold.sh`), che parte solo con `--scaffold`:
 
@@ -317,7 +353,7 @@ claude plugin eval . --scaffold --allow-tools Write,Edit,Bash,Agent
 
 ## Personalizzare
 
-- **Lingua, tono, fasi**: modifica `skills/agent-office/SKILL.md`, sono circa 130 righe.
+- **Lingua, tono, fasi**: modifica `skills/agent-office/SKILL.md`, sono circa 150 righe.
 - **Livelli, modelli ed effort**: la tabella e le regole sono in `SKILL.md`, sezione «Profili di lavoro».
 - **Rete di sicurezza git**: è proposta come prima miglioria al checkpoint; la regola è in `SKILL.md`, Fase 1.
 - **Formato dei documenti**: modifica i template in `skills/agent-office/templates/`.

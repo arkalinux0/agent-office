@@ -5,6 +5,6 @@ disable-model-invocation: true
 ---
 
 Usa la skill `agent-office` per questa richiesta.
-Se la richiesta è vuota e nella cartella esiste `.agent-office/`, riprendi il lavoro in corso; se è vuota e non esiste, chiedi all'utente cosa vuole costruire.
+Se la richiesta è vuota: se nella cartella esiste `.agent-office/`, riprendi il lavoro in corso; se c'è un `PROGETTO.md`, la richiesta è quella; altrimenti chiedi all'utente cosa vuole costruire.
 
 Richiesta: $ARGUMENTS
