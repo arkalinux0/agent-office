@@ -133,7 +133,7 @@ Solo i bloccanti tengono aperto il loop. Così converge: un reviewer nuovo a ogn
 
 | Agente | Tool | Ruolo |
 |---|---|---|
-| `office-builder` | Read, Write, Edit, Bash, Grep, Glob | Implementa una foglia della WBS, o corregge finding indicati per ID. Legge sempre `wbs.md` e `architecture.md` prima di agire, tocca solo i file del suo task e non scrive mai in `.agent-office/`: riporta esito, decisioni e domande in una risposta a formato fisso, e lo stato lo aggiorna l'orchestratore. Così i builder in parallelo non si sovrascrivono. Se incontra una «cosa grossa», o deve toccare file di un altro task, si ferma e risponde `bloccato`. |
+| `office-builder` | Read, Write, Edit, Bash, Grep, Glob | Implementa una foglia della WBS, o più foglie leggere insieme, oppure corregge finding indicati per ID. Legge sempre `wbs.md` e `architecture.md` prima di agire, tocca solo i file del suo task e non scrive mai in `.agent-office/`: riporta l'esito di ogni foglia, decisioni e domande in una risposta a formato fisso, e lo stato lo aggiorna l'orchestratore. Così i builder in parallelo non si sovrascrivono. Quando una correzione cambia il comportamento aggiorna anche i test, senza mai indebolirli. Se incontra una «cosa grossa», o deve toccare file di un altro task, si ferma e risponde `bloccato`. |
 | `office-reviewer` | Read, Grep, Glob, Bash | Verifica il codice contro l'architettura con cinque lenti: correttezza, conformità, integrazione, sicurezza, estetica. Esegue build e test. Non modifica nulla, né il codice né `.agent-office/`: restituisce il report e lo accoda l'orchestratore. |
 
 Entrambi partono «freddi», senza vedere la conversazione: ricevono solo un ID («Task WBS 2.1», «Correggi R3, R5») e trovano tutto il resto nei file. Per questo i documenti in `.agent-office/` sono l'unica fonte di verità.
@@ -207,7 +207,15 @@ Sulle versioni di Claude Code precedenti alla 2.1.275 servono due passi:
 /plugin install agent-office@agent-office
 ```
 
-Poi apri una nuova sessione e prova `/office`. Se un altro comando si chiama già così, usa il nome completo `/agent-office:office`. Per aggiornare: `/plugin update agent-office`.
+Poi apri una nuova sessione e prova `/office`. Se un altro comando si chiama già così, usa il nome completo `/agent-office:office`.
+
+Per aggiornare, dal terminale:
+
+```bash
+claude plugin update agent-office@agent-office
+```
+
+Oppure dentro Claude Code: `/plugin`, scheda **Installed**, `agent-office`, **Update now**. La versione nuova parte dalla sessione successiva.
 
 **A mano, per tutti i tuoi progetti**:
 
@@ -266,6 +274,14 @@ Con [skill-creator](https://github.com/anthropics/skills) sono state confrontate
 
 Da qui il consiglio di usare `/office` o la riga in `CLAUDE.md`.
 
+**Versione 1.2.1**: le correzioni ai due agenti sono state provate una volta ciascuna, sui progetti di `evals/_fixtures/`:
+
+- un solo builder ha completato due foglie accorpate, con un esito per ciascuna;
+- la correzione di un finding è arrivata insieme al suo test, che sul codice vecchio fallisce;
+- il giro di verifica ha confermato la correzione, ha segnalato anche i problemi minori nuovi e non ha scambiato per correzioni il commit di un altro giro.
+
+Le regole nuove dell'orchestratore non hanno una prova a parte, e l'esito dei dieci casi qui sotto su questa versione non è ancora riportato.
+
 I casi di test sono in `evals/`:
 
 | Caso | Cosa verifica |
@@ -281,13 +297,16 @@ I casi di test sono in `evals/`:
 | `preset-economico` | «ok, risparmia» al checkpoint: builder un livello sotto, review comunque con modello almeno `sonnet` ed effort `high` |
 | `escalation-riaperto` | finding riaperto dopo il giro 1: la correzione sale di livello e la verifica usa effort `high` |
 
-Con Claude Code puoi rilanciarli dalla radice della repo, ma sono esecuzioni reali, a pagamento: `end-to-end-dopo-ok` è il più lungo. Quelli con uno `scaffold.sh` preparano la cartella di lavoro con uno script (`scaffold.sh`), che parte solo con `--scaffold`:
+Con Claude Code puoi rilanciarli dalla radice della repo, ma sono esecuzioni reali, che consumano il tuo piano o il credito API: `end-to-end-dopo-ok` è il più lungo. Quelli con uno `scaffold.sh` preparano la cartella di lavoro con uno script (`scaffold.sh`), che parte solo con `--scaffold`:
 
 ```bash
 claude plugin eval . --scaffold --allow-tools Write,Edit,Bash,Agent
 ```
 
-Per un caso solo: `--case ripresa-task-in-corso`. Per contenere la spesa: `--runs 1 --max-cost-usd 5`.
+- **Un caso solo**: `--case ripresa-task-in-corso`.
+- **Spendere meno**: `--runs 1 --ablation none --max-cost-usd 5`. Di base ogni caso gira tre volte con il plugin e altre tre senza, per confronto; così gira una volta sola.
+- **`escalation-riaperto`** richiede anche `--model opus`, perché la skill non supera mai il modello della sessione.
+- **Su Linux e WSL2** installa prima `bubblewrap` e `socat`: i comandi Bash dei casi girano in una sandbox, e senza vengono rifiutati.
 
 ## Limiti noti
 
@@ -298,12 +317,13 @@ Per un caso solo: `--case ripresa-task-in-corso`. Per contenere la spesa: `--run
 
 ## Personalizzare
 
-- **Lingua, tono, fasi**: modifica `skills/agent-office/SKILL.md`, sono circa 120 righe.
+- **Lingua, tono, fasi**: modifica `skills/agent-office/SKILL.md`, sono circa 130 righe.
 - **Livelli, modelli ed effort**: la tabella e le regole sono in `SKILL.md`, sezione «Profili di lavoro».
 - **Rete di sicurezza git**: è proposta come prima miglioria al checkpoint; la regola è in `SKILL.md`, Fase 1.
 - **Formato dei documenti**: modifica i template in `skills/agent-office/templates/`.
 - **Tool o modello degli agenti**: modifica il frontmatter in `skills/agent-office/agents/*.md`, l'unica copia. Senza `model` usano lo stesso modello della conversazione.
 - **Numero massimo di giri di review o di builder in parallelo**: sono scritti in `SKILL.md` (Fase 2 e Fase 3).
+- **Pubblicare una modifica**: alza `version` in `.claude-plugin/plugin.json` ogni volta che cambi la skill. Se il numero resta uguale, chi ha già il plugin non riceve niente: `claude plugin update` risponde che è già all'ultima versione.
 
 ## Licenza
 
