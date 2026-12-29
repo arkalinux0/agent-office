@@ -4,6 +4,8 @@
 
 ## Perimetro
 
+<!-- Con un PROGETTO.md approvato non ricopiarlo: scrivi «Vedi PROGETTO.md», più solo ciò che l'architettura aggiunge o cambia. -->
+
 - **Cosa fa:** [2-3 righe]
 - **Incluso:** [funzionalità di questa versione]
 - **Escluso:** [cosa NON si fa ora]

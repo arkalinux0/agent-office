@@ -21,7 +21,7 @@ Tu sei l'orchestratore: intake, architettura e integrazione le fai tu, build e r
 
 ## Regole valide per tutto il lavoro
 
-- **`.agent-office/` è l'unica fonte di verità.** I subagent partono freddi e vedono solo i file: ciò che serve loro va scritto lì, mai passato a voce. Se sai qualcosa solo dalla conversazione (una preferenza, un vincolo), scrivilo in `.agent-office/` prima di lanciarli.
+- **`.agent-office/` è l'unica fonte di verità**, insieme al `PROGETTO.md` approvato, se c'è. I subagent partono freddi e vedono solo i file: ciò che serve loro va scritto lì, mai passato a voce. Se sai qualcosa solo dalla conversazione (una preferenza, un vincolo), scrivilo in `.agent-office/` prima di lanciarli.
 - **Nessuna riga di codice prima dell'ok al checkpoint** della Fase 1.
 - **Autonomia.** Dopo l'ok lavora da solo fino alla fine. Fermati a chiedere solo per le cose grosse: stack o framework non ovvio, operazioni distruttive o irreversibili, dipendenze esterne a pagamento, decisioni con impatto sulla sicurezza. Il resto decidilo tu e annotalo in `decisions.md`.
 - **Due soli agenti**: `office-builder` scrive il codice, `office-reviewer` lo verifica. L'estetica è una lente della review e la correzione è il loop della Fase 3: non creare altri agenti. Unica eccezione, già inclusa in Claude Code: `Explore`, in sola lettura, solo in Fase 0 (vedi lì).
@@ -32,12 +32,27 @@ Tu sei l'orchestratore: intake, architettura e integrazione le fai tu, build e r
 
 ## Avvio
 
-- Il progetto è la cartella di lavoro; se contiene altro che non c'entra, usa una sottocartella col nome del progetto.
+- Il progetto è la cartella di lavoro; se contiene altro che non c'entra, è una sottocartella col nome del progetto. Prima di crearla guarda se ce n'è già una con dentro `.agent-office/` o `PROGETTO.md`: è quella.
 - Se `.agent-office/` esiste già, è un lavoro in corso: riprendi dalla fase segnata in `progress.md`. Se la richiesta riguarda un altro progetto, chiedi prima di sovrascriverla. Prima di ripartire, riallinea lo stato, perché la sessione precedente può essersi interrotta a metà:
   - un task `in-corso` non lo sta facendo più nessuno: controlla i suoi file di output contro il «fatto quando» e segnalo `fatto`, oppure rimettilo `da-fare` e rilancialo con la sua ondata;
   - in Fase 3, riparti dall'ultima sezione di § Review: se ha bloccanti `aperto` o `riaperto`, il prossimo passo è un giro di correzione; se ci sono finding `corretto` non ancora verificati, il prossimo passo è un giro di verifica.
-- Altrimenti copia i template di `${CLAUDE_SKILL_DIR}/templates/` in `.agent-office/`.
+- Altrimenti scegli da dove partire, prima di creare qualsiasi file:
+  - c'è un `PROGETTO.md` su questa richiesta con «Stato: approvato» o «in costruzione» → parti da lì, vedi «Con un `PROGETTO.md` approvato»;
+  - è un'idea nuova ancora da definire (nessun `PROGETTO.md`, o uno non ancora approvato) e tra le skill disponibili c'è `progettista` (come plugin `progettista:progettista`) → lancia prima quella e riprendi da qui quando l'utente approva il progetto. Se l'utente sceglie qualcosa di già pronto, o la cosa è piccola, la porta a termine `progettista`: tu fermati, senza creare `.agent-office/`;
+  - ogni altro caso (richiesta già definita nei dettagli, funzionalità in un progetto esistente, anche se il suo `PROGETTO.md` è «finito», `progettista` non installata) → vai avanti da solo.
+- Copia i template di `${CLAUDE_SKILL_DIR}/templates/` in `.agent-office/`.
 - I subagent si chiamano `office-builder` e `office-reviewer`; se Agent Office è installato come plugin compaiono come `agent-office:office-builder` e `agent-office:office-reviewer`. Usa il nome che trovi tra i subagent disponibili. Se non c'è in nessuna delle due forme, copia `${CLAUDE_SKILL_DIR}/agents/*.md` in `~/.claude/agents/` e dillo all'utente in una riga. Finché non compaiono, lancia `general-purpose` con un prompt che inizia: «Segui le istruzioni in `${CLAUDE_SKILL_DIR}/agents/office-builder.md`» (o `office-reviewer.md`).
+
+## Con un `PROGETTO.md` approvato
+
+Lo scrive la skill `progettista`: l'utente ha già deciso **cosa** fare, tu decidi **come**. Non ricopiarlo in `.agent-office/`, rimandaci: in una copia si perdono dei pezzi senza che nessuno se ne accorga. Se i tuoi documenti lo contraddicono vince lui: correggi i tuoi, anche quando se ne accorge un builder o il reviewer, e solo dopo rilancia.
+
+- **Intake**: leggilo tutto. Non rifare domande e ricerche; se ti manca un dato preciso, come una versione, cercalo senza chiedere il permesso. Se si parte da un progetto altrui, scaricalo in una cartella temporanea e leggilo come codice esistente: nel progetto lo mette la prima ondata.
+- **WBS**: ogni foglia dichiara in `copre:` i requisiti che realizza. Ogni requisito indispensabile sta in almeno una foglia; ogni «fatto quando» dei Passi sta in una foglia o in `architecture.md` § Verifica. Le ondate rispettano l'ordine dei Passi (prova del rischio, versione minima, poi il resto anche in parallelo) e saltano quelli che «Stato» dà per fatti. Scrivi «requisito 3», mai `R3`, che è il nome di un finding.
+- **Checkpoint**: resta, ma solo sul come. Apri il messaggio con ciò che l'architettura aggiunge, cambia o lascia fuori rispetto al progetto approvato, oppure con «niente». Prima di lanciare i builder riporta in `PROGETTO.md` i cambiamenti accettati: per loro e per il reviewer è il riferimento.
+- **Prove**: se una prova **bloccante** fallisce, fermati e chiedi. Quelle che può fare solo l'utente, con i suoi dati o sul suo computer, chiedile al checkpoint se possono cambiare l'architettura; le altre vanno nel report finale, sotto **Da provare tu**.
+- **Stato**: è l'unica riga di `PROGETTO.md` che aggiorni da solo: `in costruzione` quando parte la build, `finito` alla fine. Se manca un requisito indispensabile o una prova bloccante resta `in costruzione`, con scritto cosa manca.
+- **Soldi, account e cose irreversibili**: chiedi ogni volta, anche se il progetto li prevede.
 
 ## Ricerca online (se serve)
 
@@ -80,7 +95,7 @@ Nel dubbio sul rischio sali di livello, sul resto scendi.
 ## Fase 1 — Architettura (thread principale) → CHECKPOINT
 
 1. Scrivi `architecture.md` e `flow.mmd` (flowchart Mermaid del flusso principale). Proporziona: per un progetto piccolo bastano poche righe per sezione, e le sezioni che non servono si tolgono. Mentre compili i template cancella i loro commenti `<!-- -->`: servono a te, e altrimenti li rilegge ogni subagent.
-2. Completa le foglie della WBS con dipendenze, file di output, criterio «fatto quando», **livello** (vedi «Profili di lavoro») e **`leggi:`**, le sole sezioni di `architecture.md` che servono a quella foglia: di norma 2-3, perché § Convenzioni il builder la legge sempre. Se a una foglia servono quasi tutte, è troppo grande: dividila. Poi raggruppale in **ondate**: un'ondata contiene foglie con tutte le dipendenze nelle ondate precedenti; due foglie con file in comune vanno in ondate diverse.
+2. Completa le foglie della WBS con dipendenze, file di output, criterio «fatto quando», **livello** (vedi «Profili di lavoro») e **`leggi:`**, le sole sezioni di `architecture.md` (e di `PROGETTO.md`, se c'è) che servono a quella foglia: di norma 2-3, perché § Convenzioni il builder la legge sempre. Se a una foglia servono quasi tutte, è troppo grande: dividila. Poi raggruppale in **ondate**: un'ondata contiene foglie con tutte le dipendenze nelle ondate precedenti; due foglie con file in comune vanno in ondate diverse.
 3. **Fermati e aspetta l'ok.** Mostra in breve, rimandando ai file per i dettagli:
    - il flowchart (il contenuto di `flow.mmd` in un blocco di codice `mermaid`);
    - stack, componenti e ondate, in poche righe;
@@ -115,7 +130,7 @@ Il codice lo scrivono i builder; tu coordini.
 
 ## Fase 3 — Review (`office-reviewer`, occhi freschi)
 
-1. Lancia un reviewer nuovo: `Review iniziale. Progetto: <percorso>.` Confronta il codice con `architecture.md` e la WBS, esegue build e test e restituisce un report con i finding (R1, R2…), **bloccanti** (rotto, fuori specifica, insicuro) o **minori**. Accodalo così com'è in fondo a `progress.md` § Review.
+1. Lancia un reviewer nuovo: `Review iniziale. Progetto: <percorso>.` Confronta il codice con `architecture.md`, la WBS e i requisiti di `PROGETTO.md` se c'è, esegue build e test e restituisce un report con i finding (R1, R2…), **bloccanti** (rotto, fuori specifica, insicuro) o **minori**. Accodalo così com'è in fondo a `progress.md` § Review.
 2. Bloccanti (`aperto` o `riaperto`) → **giro di correzione**: builder sui finding (`Correggi R3, R5. Progetto: <percorso>.`), raggruppati per file e in parallelo solo se toccano file diversi, compresi i file di test che ognuno potrebbe aggiornare: se due gruppi possono toccare lo stesso, accorpali o lanciali uno dopo l'altro. Al loro ritorno segna `corretto` in § Review i finding che riportano risolti e registra le loro note in `progress.md`. Con la rete git, commit del giro. Poi un reviewer nuovo, `Giro N di verifica. Progetto: <percorso>.`, e accoda anche il suo report. La verifica guarda solo i finding e i file toccati dal giro, non tutto il progetto: quello l'ha già fatto la review iniziale.
 3. Zero bloccanti → se tra i minori ce ne sono di poco costo, fai **un** giro di correzione solo su quelli, con la sua verifica, poi vai in Fase 4. Altrimenti vai subito in Fase 4.
 4. **Massimo 3 giri** in tutto, compreso quello sui minori. Se dopo il terzo restano bloccanti, fermati: mostra cosa resta e chiedi come procedere. Chiedi subito se un fix richiede di cambiare in modo sostanziale l'architettura approvata.

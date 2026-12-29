@@ -7,6 +7,7 @@ Albero dei deliverable con ID gerarchici. Le FOGLIE (voci senza figli) sono i ta
 ognuna deve potersi eseguire leggendo solo questo file e architecture.md.
 Per ogni foglia: dipendenze (ID), file di output che possiede, criterio di completamento verificabile,
 livello (leggero · normale · critico, con il perché) e le sole sezioni di architecture.md da leggere.
+Con un PROGETTO.md approvato aggiungi a ogni foglia «copre: requisiti 1, 3»; in «leggi:» puoi citare anche «PROGETTO.md § Com'è fatto».
 Cancella questi commenti quando compili il file: altrimenti li rilegge ogni builder.
 Le voci intermedie servono solo a raggruppare. Aggiungi livelli (1.2.1…) solo se servono.
 -->
